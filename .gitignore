@@ -1,0 +1,16 @@
+# Build output
+/dist/
+/matebot-runner
+/matebot-runner.exe
+*.test
+
+# Local config and secrets
+.matebot-runner/
+config.json
+.env
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
