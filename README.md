@@ -17,7 +17,7 @@ jobs over outgoing HTTPS REST, runs local AI engines and posts the result back.
 - **Praca w tle:** `launchd` (macOS), `systemd --user` (Linux), Task Scheduler (Windows).
 - **Diagnostyka:** `doctor` pokazuje OS, silniki, modele, config i test huba.
 - **Adaptacyjny polling:** respektuje `next_poll_ms`, backoff 2–30 s, czyste wyjście na 401.
-- **Timeout zadania:** domyślnie 180 s, konfigurowalny.
+- **Timeout zadania:** domyślnie 180 s, konfigurowalny (`--timeout` lub `task_timeout_sec` w configu).
 
 ## Instalacja / Install
 
@@ -72,14 +72,28 @@ Token jest pokazywany w panelu tylko raz. Runner zapisuje go lokalnie z prawami
 ## Komendy / Commands
 
 ```text
-matebot-runner init --url ... --token ... [--name ...] [--workdir ...]
-matebot-runner start [--once] [--config PATH] [--url ...] [--token ...]
+matebot-runner init --url ... --token ... [--name ...] [--workdir ...] [--timeout SEKUNDY]
+matebot-runner start [--once] [--config PATH] [--url ...] [--token ...] [--timeout SEKUNDY]
 matebot-runner doctor [--config PATH]
 matebot-runner service install|uninstall|status
 matebot-runner version
 ```
 
 `--once` wykonuje jeden cykl pollingu i kończy pracę — wygodne do testów.
+
+### Zmiana limitu czasu zadania (timeout)
+
+Domyślny limit na jedno zadanie to **180 s** (3 minuty). Serwer MateBot nie przerywa dłuższych zadań, bo runner co 15 s wysyła sygnał postępu (`/chunk`), przedłużając rezerwację (lease) o kolejne 120 s. Limit możesz zwiększyć na dwa sposoby:
+
+- **Flagą CLI** (np. 15 minut = `900` s, 30 minut = `1800` s):
+  ```sh
+  matebot-runner init --url https://bot.matebot.eu --token mbnode_... --timeout 900
+  # albo jednorazowo przy starcie:
+  matebot-runner start --timeout 900
+  ```
+- **W pliku `~/.matebot-runner/config.json`** (pole `"task_timeout_sec": 900`, potem zrestartuj usługę w tle).
+
+Uwaga: wartość `0` wraca do domyślnych `180` s — podaj konkretną liczbę sekund (np. `900`, `1800`, `3600`).
 
 ### ENV
 
@@ -134,7 +148,7 @@ Release: tag `v*` buduje 5 archiwów, `checksums.txt` i publikuje GitHub Release
 - Token w configu ma prawa `0600`, katalog `0700`.
 - Runner nie loguje tokenu ani pełnych sekretów.
 - 401 oznacza odwołany node: runner kończy pracę z kodem 1.
-- Limity: zadanie 180 s (domyślnie), poll 45 s, backoff maks. 30 s.
+- Limity: zadanie 180 s (domyślnie; konfigurowalne przez `--timeout` lub `task_timeout_sec` w `~/.matebot-runner/config.json`), poll 45 s, backoff maks. 30 s.
 
 ## Licencja / License
 
